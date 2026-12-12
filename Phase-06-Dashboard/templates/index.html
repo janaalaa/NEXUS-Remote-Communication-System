@@ -1,0 +1,420 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NEXUS | Emergency Operations Center</title>
+
+    <!-- Dashboard CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-logo">N</div>
+
+            <div class="brand-text">
+                <h2>NEXUS</h2>
+                <span>EMERGENCY NETWORK</span>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+
+            <span class="section-label">WORKSPACE</span>
+
+            <nav class="navigation">
+
+                <a href="#" class="nav-link active">
+                    <span class="nav-icon">◫</span>
+                    Overview
+                </a>
+
+                <a href="#requests" class="nav-link">
+                    <span class="nav-icon">▤</span>
+                    Live Requests
+                </a>
+
+                <a href="#emergency" class="nav-link">
+                    <span class="nav-icon">⚠</span>
+                    Emergency Center
+                </a>
+
+                <a href="#location" class="nav-link">
+                    <span class="nav-icon">◎</span>
+                    Location Tracking
+                </a>
+
+                <a href="#activity" class="nav-link">
+                    <span class="nav-icon">◷</span>
+                    System Activity
+                </a>
+
+            </nav>
+
+        </div>
+
+
+        <div class="sidebar-bottom">
+
+            <div class="network-card">
+
+                <div class="network-heading">
+                    <span class="network-indicator"></span>
+                    NETWORK STATUS
+                </div>
+
+                <strong>Monitoring Active</strong>
+                <small>NEXUS Base Station</small>
+
+            </div>
+
+            <div class="sidebar-version">
+                NEXUS SYSTEM <span>V1.0</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div class="page-heading">
+
+                <span class="breadcrumb">NEXUS / WORKSPACE</span>
+
+                <h1>Operations Overview</h1>
+
+                <p>
+                    Emergency communication and location monitoring.
+                </p>
+
+            </div>
+
+
+            <div class="header-right">
+
+                <div class="connection-status">
+
+                    <span class="status-dot"></span>
+
+                    <div>
+                        <small>SYSTEM STATUS</small>
+                        <strong id="system-status">CHECKING...</strong>
+                    </div>
+
+                </div>
+
+                <div class="header-version">
+                    LIVE MONITOR
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+                    <span>TOTAL REQUESTS</span>
+                    <span class="stat-icon blue">▤</span>
+                </div>
+
+                <h2 id="total-requests">0</h2>
+
+                <p>All received communications</p>
+
+            </div>
+
+
+            <div class="stat-card emergency-stat">
+
+                <div class="stat-top">
+                    <span>EMERGENCY ALERTS</span>
+                    <span class="stat-icon red">!</span>
+                </div>
+
+                <h2 id="emergency-count">0</h2>
+
+                <p>Critical emergency requests</p>
+
+            </div>
+
+
+            <div class="stat-card help-stat">
+
+                <div class="stat-top">
+                    <span>HELP REQUESTS</span>
+                    <span class="stat-icon amber">+</span>
+                </div>
+
+                <h2 id="help-count">0</h2>
+
+                <p>Assistance requests received</p>
+
+            </div>
+
+
+            <div class="stat-card normal-stat">
+
+                <div class="stat-top">
+                    <span>NORMAL UPDATES</span>
+                    <span class="stat-icon green">✓</span>
+                </div>
+
+                <h2 id="normal-count">0</h2>
+
+                <p>System status messages</p>
+
+            </div>
+
+        </section>
+
+
+        <!-- MONITORING AREA -->
+        <section class="monitoring-grid">
+
+
+            <!-- LOCATION MAP -->
+            <div class="panel map-panel" id="location">
+
+                <div class="panel-heading">
+
+                    <div>
+
+                        <span class="panel-eyebrow">
+                            GEOGRAPHICAL MONITORING
+                        </span>
+
+                        <h2>Live Location Map</h2>
+
+                        <p>
+                            Track incoming requests by geographical coordinates.
+                        </p>
+
+                    </div>
+
+                    <span class="panel-tag">LOCATION</span>
+
+                </div>
+
+
+                <!-- REAL MAP CONTAINER -->
+                <div class="map-container">
+
+                    <div id="map"></div>
+
+                </div>
+
+
+                <div class="map-footer">
+
+                    <span>GPS DATA SOURCE</span>
+
+                    <strong>ESP32 + NEO-6M</strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- EMERGENCY CENTER -->
+            <div class="panel emergency-panel" id="emergency">
+
+                <div class="panel-heading">
+
+                    <div>
+
+                        <span class="panel-eyebrow">
+                            CRITICAL MONITORING
+                        </span>
+
+                        <h2>Emergency Center</h2>
+
+                        <p>
+                            Incoming emergency notifications.
+                        </p>
+
+                    </div>
+
+                    <span class="alert-indicator">● ACTIVE</span>
+
+                </div>
+
+
+                <div id="emergency-list" class="emergency-list">
+
+                    <div class="no-emergency">
+
+                        <div class="no-emergency-icon">✓</div>
+
+                        <h3>No Active Emergencies</h3>
+
+                        <p>
+                            The system is waiting for emergency alerts.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="emergency-footer">
+
+                    <span>ALERT MONITORING</span>
+
+                    <strong>ENABLED</strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- REQUESTS TABLE -->
+        <section class="panel requests-panel" id="requests">
+
+            <div class="panel-heading">
+
+                <div>
+
+                    <span class="panel-eyebrow">
+                        COMMUNICATION LOG
+                    </span>
+
+                    <h2>Live Requests</h2>
+
+                    <p>
+                        Recently received messages from the NEXUS network.
+                    </p>
+
+                </div>
+
+                <span class="live-tag">
+                    <span></span>
+                    LIVE FEED
+                </span>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>REQUEST ID</th>
+                            <th>REQUEST TYPE</th>
+                            <th>LOCATION / DATA</th>
+                            <th>STATUS</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="requests-table">
+
+                        <tr>
+                            <td colspan="4" class="empty-state">
+                                Waiting for incoming requests...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- SYSTEM ACTIVITY -->
+        <section class="panel activity-panel" id="activity">
+
+            <div class="panel-heading">
+
+                <div>
+
+                    <span class="panel-eyebrow">
+                        SYSTEM INFORMATION
+                    </span>
+
+                    <h2>Recent Activity</h2>
+
+                    <p>
+                        Latest events recorded by the base station.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div id="activity-list" class="activity-list">
+
+                <p class="empty-state">
+                    No activity recorded yet.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+
+            <span>
+                NEXUS EMERGENCY COMMUNICATION SYSTEM
+            </span>
+
+            <span>
+                OPERATIONS CENTER · VERSION 1.0
+            </span>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Dashboard JavaScript -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+
+</html>

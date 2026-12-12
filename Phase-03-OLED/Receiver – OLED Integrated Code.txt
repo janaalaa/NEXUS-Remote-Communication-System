@@ -1,0 +1,323 @@
+Receiver – OLED Integrated Code
+#include <SPI.h>
+#include <LoRa.h>
+#include <string.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+// ===== LED Pins =====
+#define LED_EMG  13
+#define LED_HELP 25
+
+// ===== LoRa Pins =====
+#define LORA_SCK  18
+#define LORA_MISO 19
+#define LORA_MOSI 23
+#define LORA_SS   5
+#define LORA_RST  14
+#define LORA_DIO0 26
+
+// ===== OLED Settings =====
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+#define SCREEN_ADDRESS 0x3C
+
+Adafruit_SSD1306 display(
+  SCREEN_WIDTH,
+  SCREEN_HEIGHT,
+  &Wire,
+  OLED_RESET
+);
+
+bool oledReady = false;
+
+// ===== Duplicate Detection =====
+char lastMessageID[16] = "";
+
+// ===== Control LEDs =====
+void setLeds(bool emg, bool help) {
+  digitalWrite(LED_EMG, emg ? HIGH : LOW);
+  digitalWrite(LED_HELP, help ? HIGH : LOW);
+}
+
+// ===== OLED: Normal Screen =====
+void showNormalScreen() {
+
+  if (!oledReady) return;
+
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setCursor(25, 5);
+  display.println("NEXUS SYSTEM");
+
+  display.drawLine(0, 18, 127, 18, SSD1306_WHITE);
+
+  display.setTextSize(2);
+  display.setCursor(10, 29);
+  display.println("SYSTEM");
+
+  display.setCursor(10, 48);
+  display.println("NORMAL");
+
+  display.display();
+}
+
+// ===== OLED: Request Screen =====
+void showRequestScreen(const char* title, const char* id) {
+
+  if (!oledReady) return;
+
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setCursor(25, 3);
+  display.println("NEXUS SYSTEM");
+
+  display.drawLine(0, 16, 127, 16, SSD1306_WHITE);
+
+  display.setTextSize(2);
+  display.setCursor(5, 23);
+  display.println(title);
+
+  display.setTextSize(1);
+  display.setCursor(5, 48);
+  display.print("Request ID: ");
+  display.println(id);
+
+  display.display();
+}
+
+// ===== OLED Initialization =====
+void setupDisplay() {
+
+  Wire.begin(21, 22);
+
+  if (!display.begin(
+        SSD1306_SWITCHCAPVCC,
+        SCREEN_ADDRESS
+      )) {
+
+    Serial.println("[OLED] Initialization Failed");
+    oledReady = false;
+    return;
+  }
+
+  oledReady = true;
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(2);
+  display.setCursor(15, 20);
+  display.println("NEXUS");
+  display.setTextSize(1);
+  display.setCursor(25, 45);
+  display.println("Initializing...");
+  display.display();
+
+  Serial.println("[OLED] Display Ready");
+
+  delay(1500);
+
+  showNormalScreen();
+}
+
+// ===== Send ACK =====
+void sendACK(const char* id) {
+
+  char packet[80];
+
+  snprintf(
+    packet,
+    sizeof(packet),
+    "NEXUS|1|ACK|%s|NONE",
+    id
+  );
+
+  LoRa.beginPacket();
+  LoRa.print(packet);
+  LoRa.endPacket();
+
+  Serial.print("[RX] ACK Sent: ");
+  Serial.println(packet);
+}
+
+// ===== Process Message =====
+void processPacket(char* packet) {
+
+  char* savePtr;
+
+  char* protocol = strtok_r(packet, "|", &savePtr);
+  char* version  = strtok_r(NULL, "|", &savePtr);
+  char* type     = strtok_r(NULL, "|", &savePtr);
+  char* id       = strtok_r(NULL, "|", &savePtr);
+  char* data     = strtok_r(NULL, "|", &savePtr);
+
+  // Check Packet Structure
+  if (
+    protocol == NULL ||
+    version == NULL ||
+    type == NULL ||
+    id == NULL ||
+    data == NULL
+  ) {
+    Serial.println("[RX] Invalid packet structure");
+    return;
+  }
+
+  // Validate Protocol
+  if (
+    strcmp(protocol, "NEXUS") != 0 ||
+    strcmp(version, "1") != 0 ||
+    strlen(id) != 4
+  ) {
+    Serial.println("[RX] Invalid packet");
+    return;
+  }
+
+  // Validate Message Type
+  if (
+    strcmp(type, "EMERGENCY") != 0 &&
+    strcmp(type, "HELP") != 0 &&
+    strcmp(type, "NORMAL") != 0
+  ) {
+    Serial.println("[RX] Unsupported message type");
+    return;
+  }
+
+  Serial.println("\n[RX] Valid Packet");
+
+  Serial.print("Type: ");
+  Serial.println(type);
+
+  Serial.print("ID: ");
+  Serial.println(id);
+
+  Serial.print("Data: ");
+  Serial.println(data);
+
+  // ===== Duplicate Detection =====
+  if (strcmp(id, lastMessageID) == 0) {
+
+    Serial.println("[RX] Duplicate Request - Not Processed");
+
+    sendACK(id);
+
+    return;
+  }
+
+  strncpy(
+    lastMessageID,
+    id,
+    sizeof(lastMessageID) - 1
+  );
+
+  lastMessageID[sizeof(lastMessageID) - 1] = '\0';
+
+  // ===== Process Emergency =====
+  if (strcmp(type, "EMERGENCY") == 0) {
+
+    setLeds(true, false);
+
+    Serial.println("[RX] EMERGENCY ACTIVATED");
+
+    showRequestScreen("EMERGENCY", id);
+  }
+
+  // ===== Process Help =====
+  else if (strcmp(type, "HELP") == 0) {
+
+    setLeds(false, true);
+
+    Serial.println("[RX] HELP REQUESTED");
+
+    showRequestScreen("HELP", id);
+  }
+
+  // ===== Process Normal =====
+  else if (strcmp(type, "NORMAL") == 0) {
+
+    setLeds(false, false);
+
+    Serial.println("[RX] System Normal");
+
+    showNormalScreen();
+  }
+
+  // ===== Send ACK =====
+  sendACK(id);
+}
+
+// ===== Setup =====
+void setup() {
+
+  Serial.begin(115200);
+
+  // Configure LEDs
+  pinMode(LED_EMG, OUTPUT);
+  pinMode(LED_HELP, OUTPUT);
+
+  setLeds(false, false);
+
+  // Initialize OLED
+  setupDisplay();
+
+  // Initialize LoRa
+  SPI.begin(
+    LORA_SCK,
+    LORA_MISO,
+    LORA_MOSI,
+    LORA_SS
+  );
+
+  LoRa.setPins(
+    LORA_SS,
+    LORA_RST,
+    LORA_DIO0
+  );
+
+  while (!LoRa.begin(433E6)) {
+
+    Serial.println("Retrying RX LoRa init...");
+
+    delay(1000);
+  }
+
+  LoRa.setSyncWord(0xF3);
+
+  Serial.println("RX OLED + ACK Protocol Ready");
+}
+
+// ===== Main Loop =====
+void loop() {
+
+  int packetSize = LoRa.parsePacket();
+
+  if (packetSize > 0) {
+
+    char packet[80];
+
+    int index = 0;
+
+    while (
+      LoRa.available() &&
+      index < sizeof(packet) - 1
+    ) {
+
+      packet[index++] = (char)LoRa.read();
+    }
+
+    packet[index] = '\0';
+
+    Serial.print("[RX] Raw Packet: ");
+    Serial.println(packet);
+
+    processPacket(packet);
+  }
+}

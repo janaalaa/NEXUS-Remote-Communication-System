@@ -459,15 +459,6 @@ Want to explore the technical details?
 | Live serial integration | Planned |
 | Physical end-to-end validation | Pending |
 
-### What's Next?
-
-- [ ] Complete physical hardware integration.
-- [ ] Validate transmitter-to-receiver communication.
-- [ ] Test GPS accuracy and reliability.
-- [ ] Verify microSD storage on physical hardware.
-- [ ] Connect the receiver serial stream to the dashboard.
-- [ ] Perform complete end-to-end testing.
-
 ---
 
 ## ⚠️ Important Notes
